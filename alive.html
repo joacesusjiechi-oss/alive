@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ALIVE — How long have you existed?</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@300;400;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080a0e;
+    --surface: #0d1117;
+    --border: rgba(255,255,255,0.07);
+    --accent: #00e5b0;
+    --accent2: #0077ff;
+    --text: #e8eaf0;
+    --muted: #4a5060;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(0,119,255,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 30% at 10% 90%, rgba(0,229,176,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.4;
+  }
+
+  .container {
+    position: relative;
+    z-index: 2;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 4rem 2rem 6rem;
+    min-height: 100vh;
+  }
+
+  header {
+    margin-bottom: 4rem;
+  }
+
+  .wordmark {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  h1 {
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 700;
+    line-height: 1.0;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    margin-top: 1rem;
+  }
+
+  .input-section {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+    margin-bottom: 3.5rem;
+    flex-wrap: wrap;
+  }
+
+  .input-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    margin-bottom: 2.5rem;
+    text-transform: uppercase;
+  }
+
+  input[type="date"] {
+    flex: 1;
+    min-width: 180px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 15px;
+    padding: 14px 18px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+    color-scheme: dark;
+  }
+
+  input[type="date"]:focus { border-color: var(--accent); }
+
+  button#calc {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    font-weight: 600;
+  }
+
+  button#calc:hover { opacity: 0.85; }
+  button#calc:active { transform: scale(0.98); }
+
+  #results { display: none; }
+  #results.visible { display: block; animation: fadeUp 0.4s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .born-line {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    margin-bottom: 2rem;
+  }
+
+  .born-line strong { color: var(--accent); font-weight: 400; }
+
+  .grid-time {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 1px;
+  }
+
+  .cell {
+    background: var(--surface);
+    padding: 1.4rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cell::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .cell:hover::after { opacity: 0.4; }
+
+  .cell-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .cell-value {
+    font-family: var(--mono);
+    font-size: clamp(1.2rem, 2.5vw, 1.7rem);
+    color: var(--text);
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  .cell-value.live {
+    color: var(--accent);
+  }
+
+  .live-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    margin-left: 6px;
+    vertical-align: middle;
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 1.5rem 0 1rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1px;
+  }
+
+  .grid-body {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 1px;
+  }
+
+  .progress-section {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 1.4rem 1.5rem;
+    margin-bottom: 1px;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 1rem;
+  }
+
+  .progress-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .progress-pct {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .bar-track {
+    height: 2px;
+    background: rgba(255,255,255,0.06);
+    position: relative;
+    overflow: visible;
+  }
+
+  .bar-fill-el {
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    position: relative;
+  }
+
+  .bar-fill-el::after {
+    content: '';
+    position: absolute;
+    right: -1px; top: -3px;
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .milestones-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .ms-cell {
+    background: var(--surface);
+    padding: 1.2rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .ms-name {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 300;
+  }
+
+  .ms-date {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .ms-date.future { color: var(--accent2); }
+  .ms-date.past { color: var(--muted); }
+
+  footer {
+    margin-top: 4rem;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    border-top: 1px solid var(--border);
+    padding-top: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="container">
+  <header>
+    <div class="wordmark">ALIVE — existence counter</div>
+    <h1>How long have<br/>you <span>existed</span>?</h1>
+    <div class="subtitle">// enter your date of birth to initialize</div>
+  </header>
+
+  <p class="input-label">date_of_birth</p>
+  <div class="input-section">
+    <input type="date" id="dob" max="" />
+    <button id="calc">CALCULATE</button>
+  </div>
+
+  <div id="results">
+    <div class="born-line" id="born-line"></div>
+
+    <div class="grid-time">
+      <div class="cell"><div class="cell-label">Years</div><div class="cell-value" id="v-years">—</div></div>
+      <div class="cell"><div class="cell-label">Months</div><div class="cell-value" id="v-months">—</div></div>
+      <div class="cell"><div class="cell-label">Days</div><div class="cell-value" id="v-days">—</div></div>
+      <div class="cell"><div class="cell-label">Hours</div><div class="cell-value" id="v-hours">—</div></div>
+      <div class="cell"><div class="cell-label">Minutes</div><div class="cell-value" id="v-minutes">—</div></div>
+      <div class="cell">
+        <div class="cell-label">Seconds <span class="live-dot"></span></div>
+        <div class="cell-value live" id="v-seconds">—</div>
+      </div>
+    </div>
+
+    <div class="section-title">// body_estimates</div>
+    <div class="grid-body">
+      <div class="cell"><div class="cell-label">Heartbeats</div><div class="cell-value" id="v-heart">—</div></div>
+      <div class="cell"><div class="cell-label">Breaths</div><div class="cell-value" id="v-breaths">—</div></div>
+      <div class="cell"><div class="cell-label">Blinks</div><div class="cell-value" id="v-blinks">—</div></div>
+      <div class="cell"><div class="cell-label">Steps walked</div><div class="cell-value" id="v-steps">—</div></div>
+    </div>
+
+    <div class="section-title">// lifespan_progress</div>
+    <div class="progress-section">
+      <div class="progress-header">
+        <div class="progress-label">Life progress — based on ~80yr avg</div>
+        <div class="progress-pct" id="pct-label">0%</div>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill-el" id="bar-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="section-title">// milestones</div>
+    <div class="milestones-grid" id="milestones-grid"></div>
+  </div>
+
+  <footer>
+    <span>ALIVE v1.0</span>
+    <span id="clock-footer"></span>
+  </footer>
+</div>
+
+<script>
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const AVG_LIFE_YEARS = 80;
+
+function fmt(n) {
+  return Math.floor(n).toLocaleString();
+}
+
+let tickInterval = null;
+let birthMs = null;
+
+function calcAgeExact(birth, now) {
+  let years = now.getFullYear() - birth.getFullYear();
+  let months = now.getMonth() - birth.getMonth();
+  if (months < 0) { years--; months += 12; }
+  if (now.getDate() < birth.getDate()) months--;
+  if (months < 0) { years--; months += 12; }
+  return { years, months };
+}
+
+function addYears(d, y) {
+  const r = new Date(d);
+  r.setFullYear(r.getFullYear() + y);
+  return r;
+}
+
+function formatDate(d) {
+  return MONTHS_FULL[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+}
+
+function tick() {
+  const now = new Date();
+  const diffMs = now - birthMs;
+  const diffSec = diffMs / 1000;
+  const diffMin = diffSec / 60;
+  const diffHr  = diffMin / 60;
+  const diffDay = diffHr  / 24;
+
+  const { years, months } = calcAgeExact(new Date(birthMs), now);
+  document.getElementById('v-years').textContent   = fmt(years);
+  document.getElementById('v-months').textContent  = fmt(years * 12 + months);
+  document.getElementById('v-days').textContent    = fmt(diffDay);
+  document.getElementById('v-hours').textContent   = fmt(diffHr);
+  document.getElementById('v-minutes').textContent = fmt(diffMin);
+  document.getElementById('v-seconds').textContent = fmt(diffSec);
+
+  document.getElementById('v-heart').textContent   = fmt(diffSec * 1.17);
+  document.getElementById('v-breaths').textContent = fmt(diffSec * 0.25);
+  document.getElementById('v-blinks').textContent  = fmt(diffSec * 0.28);
+  document.getElementById('v-steps').textContent   = fmt(diffDay * 7500);
+
+  const lifePct = Math.min(100, (diffDay / (AVG_LIFE_YEARS * 365.25)) * 100);
+  document.getElementById('bar-fill').style.width = lifePct.toFixed(2) + '%';
+  document.getElementById('pct-label').textContent = lifePct.toFixed(1) + '%';
+}
+
+function buildMilestones(birth) {
+  const now = new Date();
+  const milestones = [];
+
+  const bday1B = new Date(birth.getTime() + 1e9 * 1000);
+  milestones.push({ name: '1 billion seconds', date: bday1B });
+
+  const bday2B = new Date(birth.getTime() + 2e9 * 1000);
+  milestones.push({ name: '2 billion seconds', date: bday2B });
+
+  for (const days of [10000, 15000, 20000, 25000]) {
+    const d = new Date(birth.getTime() + days * 86400 * 1000);
+    milestones.push({ name: days.toLocaleString() + 'th day', date: d });
+  }
+
+  const nextBday = new Date(birth);
+  nextBday.setFullYear(now.getFullYear());
+  if (nextBday <= now) nextBday.setFullYear(now.getFullYear() + 1);
+  const daysUntil = Math.ceil((nextBday - now) / (86400 * 1000));
+  milestones.push({ name: 'Next birthday', date: nextBday, label: 'in ' + daysUntil + ' days' });
+
+  milestones.sort((a,b) => a.date - b.date);
+
+  const container = document.getElementById('milestones-grid');
+  container.innerHTML = '';
+  milestones.forEach(m => {
+    const isPast = m.date < now;
+    const cls = m.label ? 'future' : (isPast ? 'past' : 'future');
+    const dateStr = m.label || formatDate(m.date);
+    container.innerHTML += `
+      <div class="ms-cell">
+        <span class="ms-name">${m.name}</span>
+        <span class="ms-date ${cls}">${dateStr}</span>
+      </div>`;
+  });
+}
+
+document.getElementById('dob').max = new Date().toISOString().split('T')[0];
+
+document.getElementById('calc').addEventListener('click', () => {
+  const val = document.getElementById('dob').value;
+  if (!val) return;
+
+  const birth = new Date(val + 'T00:00:00');
+  if (birth >= new Date()) return;
+
+  birthMs = birth.getTime();
+
+  const dayName = DAYS[birth.getDay()];
+  const bornLine = document.getElementById('born-line');
+  bornLine.innerHTML = `Born on a <strong>${dayName}</strong>, ${formatDate(birth)}`;
+
+  if (tickInterval) clearInterval(tickInterval);
+  tick();
+  tickInterval = setInterval(tick, 1000);
+
+  buildMilestones(birth);
+
+  const results = document.getElementById('results');
+  results.classList.remove('visible');
+  void results.offsetWidth;
+  results.classList.add('visible');
+});
+
+function updateFooterClock() {
+  const now = new Date();
+  document.getElementById('clock-footer').textContent =
+    'sys_time: ' + now.toISOString().replace('T', ' ').split('.')[0] + ' UTC';
+}
+updateFooterClock();
+setInterval(updateFooterClock, 1000);
+</script>
+</body>
+</html>
